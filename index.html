@@ -322,7 +322,7 @@ function fmtClock(sec) {
   var STYLES = ['ring', 'fill', 'dots', 'arc'];
   var storageOk = true;
   var S;
-  var ui = { screen: 'home', ctx: null, toast: '', confirmDel: false, confirmRestore: false, confirmCloudDel: false, devTaps: 0 };
+  var ui = { screen: 'home', ctx: null, toast: '', confirmDel: false, confirmRestore: false, confirmCloudDel: false, devTaps: 0, showRem: false };
   var tickId = null, wake = null, hiddenAt = 0;
 
   function load() {
@@ -390,11 +390,18 @@ function fmtClock(sec) {
     var tl = $('#tipline'); if (tl) { var tt = reminderNow(); if (tl.textContent !== tt) tl.textContent = tt; }
     var v = $('#vis'); if (v) v.innerHTML = visual(S.active.style, 1 - r / S.active.dur);
   }
-  /* under the clock: the person's own reminders, one at a time, changing every 30 seconds */
+  /* under the clock: one of the person's own reminders, picked at random and changing every 30 seconds */
+  var remPick = { key: '', idx: -1 };
   function reminderNow() {
     var n = S.reminders.length;
     if (!n || !S.active) return '';
-    return S.reminders[(S.active.tip + Math.floor((Date.now() - S.active.start) / 30000)) % n];
+    var key = S.active.start + ':' + Math.floor((Date.now() - S.active.start) / 30000);
+    if (remPick.key !== key) {
+      var i = Math.floor(Math.random() * n);
+      if (n > 1 && i === remPick.idx) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n;
+      remPick = { key: key, idx: i };
+    }
+    return S.reminders[remPick.idx] || '';
   }
   function releaseWake() { try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
   function visual(style, p) {
@@ -452,16 +459,21 @@ function fmtClock(sec) {
       '<p class="quiet">אפשר להפסיק ולמחוק את מה שנשלח בכל רגע, בהגדרות. <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">מדיניות פרטיות</a></p>' +
       '<div class="row"><button class="btn" data-act="share-yes">כן, אשתף</button><button class="btn" data-act="share-no">לא תודה</button></div></div>';
   }
-  function remindersCard(intro) {
+  function remindersCard(intro, manage) {
+    var n = S.reminders.length;
     var h = '<div class="card"><h2>למה אני רוצה פחות לעשן?</h2><p>' + intro + '</p>';
-    if (S.reminders.length) {
-      h += '<div class="bars">';
-      S.reminders.forEach(function (t, i) { h += '<div class="switch"><span>' + esc(t) + '</span><button class="btn small ghost" data-act="rem-del" data-i="' + i + '" aria-label="מחק תזכורת">מחק</button></div>'; });
-      h += '</div>';
-    }
-    if (S.reminders.length < MAX_REMINDERS) {
+    if (n < MAX_REMINDERS) {
       h += '<input id="rem" type="text" maxlength="60" autocomplete="off" placeholder="למשל: שיעול בבוקר" style="width:100%;min-height:56px;font:inherit;font-size:18px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink)">' +
         '<button class="btn" data-act="rem-add">הוסף</button>';
+    }
+    if (n) h += '<p class="quiet">נשמרו ' + n + ' תזכורות. הן יעלו מעצמן בזמן הטיימר.</p>';
+    if (manage && n) {
+      h += '<button class="btn small ghost" data-act="rem-toggle">' + (ui.showRem ? 'הסתר את הרשימה' : 'הצג והסר תזכורות') + '</button>';
+      if (ui.showRem) {
+        h += '<div class="bars">';
+        S.reminders.forEach(function (t, i) { h += '<div class="switch"><span>' + esc(t) + '</span><button class="btn small ghost" data-act="rem-del" data-i="' + i + '" aria-label="מחק תזכורת">מחק</button></div>'; });
+        h += '</div>';
+      }
     }
     return h + '<p class="quiet">נשמר בטלפון הזה בלבד ולא נשלח לשום מקום.</p></div>';
   }
@@ -473,7 +485,7 @@ function fmtClock(sec) {
     save();
     render();
     var n = $('#rem'); if (n) n.focus();
-    if (S.reminders.length === before) toast('לא נוסף.');
+    toast(S.reminders.length === before ? 'לא נוסף.' : 'נשמר.');
   }
   function screenHome() {
     var n = passedThisWeek(S.events, Date.now());
@@ -489,7 +501,7 @@ function fmtClock(sec) {
       h += '<button class="btn" data-act="smoked">עישנתי</button>';
       if (n > 0) h += '<p class="quiet">השבוע חלפו ' + n + ' דחפים בלי סיגריה.</p>';
     }
-    if (S.stage === 0) h += remindersCard('כתוב דברים בעישון שמפריעים לך, למשל ריח רע מהיד או שיעול בבוקר. בזמן הטיימר הם יופיעו מתחת לשעון ויזכירו לך.');
+    if (S.stage === 0) h += remindersCard('כתוב דברים בעישון שמפריעים לך, למשל ריח רע מהיד או שיעול בבוקר. בזמן הטיימר, מהשבוע השני, הם יעלו מעצמם מתחת לשעון ויזכירו לך.');
     if (first) {
       if (S.stage === 0) h += '<div class="card"><h2>שלב המיפוי: להבין מה מדליק את החשק</h2><p>בכל פעם שאתה מעשן סיגריה, לחץ על "עישנתי" ובחר מה לדעתך גרם לך לרצות אותה, כלומר מה הדליק את החשק לעשן: קפה, אחרי אוכל, מתח, שעמום או משהו אחר.</p><p class="quiet">בשבוע הזה אין צורך לשנות שום דבר בהתנהגות. אחרי שבעה ימים האפליקציה תעבור לבד לשלב הטיימר.</p></div>';
       else h += '<div class="card"><h2>איך זה עובד</h2><p>כשעולה חשק, פותחים את האפליקציה והטיימר מתחיל מעצמו. בסופו בוחרים אם עדיין רוצים. כל דקה שחולפת היא הצלחה, ואין מעידות ואין איפוס.</p></div>';
@@ -566,7 +578,7 @@ function fmtClock(sec) {
       '<p class="quiet">' + (S.stage === 0
         ? 'שבוע המיפוי: יום ' + Math.max(1, mapDay(S.mapStart, nowSim())) + ' מתוך ' + MAP_DAYS + '. אחריו הטיימר מתחיל בדקה אחת ומתארך בדקה בכל יום, עד 15 דקות.'
         : 'הטיימר מתארך בדקה בכל יום, עד 15 דקות, והוא משתנה מעט מפעם לפעם סביב הערך הזה.') + '</p></div>';
-    h += remindersCard('הדברים שמופיעים מתחת לשעון בזמן הטיימר. אפשר להוסיף ולמחוק בכל זמן.');
+    h += remindersCard('הדברים שעולים מתחת לשעון בזמן הטיימר. אפשר להוסיף בכל זמן.', true);
     h += '<div class="card"><p><strong>קיצור במסך הבית</strong></p><p class="quiet">בכרום: תפריט (שלוש נקודות) ← "התקנת אפליקציה". האפליקציה תופיע עם אייקון ותיפתח במסך מלא. מהשלב הראשון, בכל פעם שתפתח אותה יתחיל טיימר.</p></div>';
     if (cloudOn()) {
       h += '<div class="card"><label class="switch"><span><strong>שיתוף נתונים בלי פרטים מזהים</strong><br><span class="quiet">סוג האירוע, שעה, טריגר ושלב. בלי שם, טלפון, מיקום או טקסט שהקלדת.</span></span><input type="checkbox" id="share-toggle"' + (S.share.on ? ' checked' : '') + '></label>' +
@@ -649,6 +661,7 @@ function fmtClock(sec) {
         break;
       case 'dev-day': S.devShift = clampInt(S.devShift + Number(b.getAttribute('data-v')), -400, 400, 0); refreshStage(); save(); render(); break;
       case 'rem-add': addReminder(); break;
+      case 'rem-toggle': ui.showRem = !ui.showRem; render(); break;
       case 'rem-del': S.reminders.splice(Number(b.getAttribute('data-i')), 1); save(); render(); break;
       case 'notice-ok': S.mapNotice = false; save(); render(); break;
       case 'map-restart': S.stage = 0; S.mapStart = todayIdx(); S.mapNotice = false; save(); toast('שבוע המיפוי התחיל מהיום.'); break;
