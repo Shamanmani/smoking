@@ -516,7 +516,7 @@ function fmtClock(sec) {
     var a = S.active;
     return '<main class="timer"><div class="vis" id="vis">' + visual(a.style, 1 - remaining() / a.dur) + '</div>' +
       '<div class="clock" id="clock">' + fmtClock(remaining()) + '</div><p id="tipline" style="min-height:3em">' + esc(reminderNow()) + '</p>' +
-      '<button class="btn ghost small" data-act="cancel">ביטול</button></main>';
+      '<button class="btn ghost small" data-act="smoked-timer">עישנתי</button></main>';
   }
   function screenAsk() {
     return '<main><h2>עדיין רוצה?</h2><div class="row"><button class="btn big" data-act="want-yes">כן</button><button class="btn big" data-act="want-no">לא עכשיו</button></div></main>';
@@ -638,7 +638,7 @@ function fmtClock(sec) {
       case 'tab-settings': ui.screen = 'settings'; render(); break;
       case 'urge': startTimer(); break;
       case 'smoked': ui.ctx = { outcome: 'cig', direct: true }; ui.screen = 'trigger'; render(); break;
-      case 'cancel': stopTick(); releaseWake(); S.active = null; save(); ui.screen = 'home'; render(); break;
+      case 'smoked-timer': stopTick(); releaseWake(); ui.ctx = { outcome: 'cig', timerSec: S.active ? S.active.dur : undefined }; ui.screen = 'trigger'; render(); break;
       case 'want-no': ui.ctx = { outcome: 'passed', timerSec: S.active ? S.active.dur : undefined }; ui.screen = 'trigger'; render(); break;
       case 'want-yes': ui.ctx = { outcome: 'cig', timerSec: S.active ? S.active.dur : undefined }; ui.screen = 'smoking'; render(); break;
       case 'done-smoking': ui.screen = 'trigger'; render(); break;
