@@ -154,7 +154,8 @@ function series(events, nowTs, maxDays) {
   for (var d = from; d <= today; d++) out.push({ day: d, v: movingAvg(events, d, 7, f) });
   return out;
 }
-function timerSeconds(stage, rnd) { return Math.max(30, Math.round(stage * 60 * (0.75 + 0.5 * rnd))); }
+/* never longer than MAX_STAGE minutes, even with the random variation (+/-25%) on top of the daily growth */
+function timerSeconds(stage, rnd) { return Math.min(MAX_STAGE * 60, Math.max(30, Math.round(stage * 60 * (0.75 + 0.5 * rnd)))); }
 function passedThisWeek(events, nowTs) {
   var lim = nowTs - 7 * DAY, n = 0;
   for (var i = 0; i < events.length; i++) if (events[i].kind === 'passed' && events[i].t > lim) n++;
