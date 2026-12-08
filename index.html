@@ -115,9 +115,10 @@ textarea { width: 100%; min-height: 90px; font: inherit; font-size: 14px; direct
 <script id="core">
 /* ---- pure logic (tested separately) ---- */
 var DAY = 86400000;
-var TRIG = ['קפה', 'אחרי אוכל', 'הפסקה', 'שיחת טלפון', 'נהיגה', 'שעמום', 'חברה', 'אחר'];
+var TRIG = ['קפה', 'אחרי אוכל', 'הפסקה', 'שיחת טלפון', 'נהיגה', 'חברים', 'אחר'];
 /* no longer offered, but still recognised so older records keep their trigger */
-var OLD_TRIG = ['מתח'];
+var OLD_TRIG = ['מתח', 'שעמום'];
+var RENAMED_TRIG = { 'חברה': 'חברים' };
 function dayIdx(ts) { var d = new Date(ts); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); }
 function countsByDay(events, kind) {
   var m = new Map();
@@ -226,7 +227,8 @@ function validEvent(e) {
 }
 function cleanEvent(e) {
   var o = { t: e.t, kind: e.kind };
-  if (typeof e.trigger === 'string' && (TRIG.indexOf(e.trigger) >= 0 || OLD_TRIG.indexOf(e.trigger) >= 0)) o.trigger = e.trigger;
+  var tg = (typeof e.trigger === 'string' && RENAMED_TRIG[e.trigger]) || e.trigger;
+  if (typeof tg === 'string' && (TRIG.indexOf(tg) >= 0 || OLD_TRIG.indexOf(tg) >= 0)) o.trigger = tg;
   if (o.trigger === 'אחר' && typeof e.note === 'string' && e.note.trim()) o.note = e.note.trim().slice(0, 80);
   if (typeof e.expect === 'number' && e.expect >= 0 && e.expect <= 10) o.expect = Math.round(e.expect);
   if (typeof e.actual === 'number' && e.actual >= 0 && e.actual <= 10) o.actual = Math.round(e.actual);
@@ -505,7 +507,7 @@ function fmtClock(sec) {
     }
     if (S.stage === 0) h += remindersCard('כתוב דברים בעישון שמפריעים לך, למשל ריח רע מהיד או שיעול בבוקר. בזמן הטיימר, מהשבוע השני, הם יעלו מעצמם מתחת לשעון ויזכירו לך.');
     if (first) {
-      if (S.stage === 0) h += '<div class="card"><h2>שלב המיפוי: להבין מה מדליק את החשק</h2><p>בכל פעם שאתה מעשן סיגריה, לחץ על "עישנתי" ובחר מה לדעתך גרם לך לרצות אותה, כלומר מה הדליק את החשק לעשן: קפה, אחרי אוכל, הפסקה, שיחת טלפון, נהיגה או משהו אחר.</p><p class="quiet">בשבוע הזה אין צורך לשנות שום דבר בהתנהגות. אחרי שבעה ימים האפליקציה תעבור לבד לשלב הטיימר.</p></div>';
+      if (S.stage === 0) h += '<div class="card"><h2>שלב המיפוי: להבין מה מדליק את החשק</h2><p>בכל פעם שאתה מעשן סיגריה, לחץ על "עישנתי" ובחר מה לדעתך גרם לך לרצות אותה, כלומר מה הדליק את החשק לעשן: קפה, אחרי אוכל, הפסקה, שיחת טלפון, נהיגה, חברים או משהו אחר.</p><p class="quiet">בשבוע הזה אין צורך לשנות שום דבר בהתנהגות. אחרי שבעה ימים האפליקציה תעבור לבד לשלב הטיימר.</p></div>';
       else h += '<div class="card"><h2>איך זה עובד</h2><p>כשעולה חשק, פותחים את האפליקציה והטיימר מתחיל מעצמו. בסופו בוחרים אם עדיין רוצים. כל דקה שחולפת היא הצלחה, ואין מעידות ואין איפוס.</p></div>';
     }
     return h + '</main>';
